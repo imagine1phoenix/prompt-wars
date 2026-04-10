@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useCallback, useState } from 'react'
+import { useLayoutEffect, useRef, useCallback, useState, useEffect } from 'react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { animate } from 'animejs'
@@ -66,6 +66,7 @@ function App() {
   const preloaderRef = useRef<HTMLDivElement>(null)
   const spliceSeed = useRef<number>(String(splice).length % 11)
   const [preloaderDone, setPreloaderDone] = useState(false)
+  const [signInOpen, setSignInOpen] = useState(false)
 
   const splitText = useCallback((sel: string) => {
     document.querySelectorAll<HTMLElement>(sel).forEach((el) => {
@@ -117,6 +118,61 @@ function App() {
       card.addEventListener('mouseleave', onLeave)
     })
   }, [])
+
+  const openSignIn = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
+    addRipple(e)
+    setSignInOpen(true)
+  }, [addRipple])
+
+  useEffect(() => {
+    document.body.style.overflow = signInOpen ? 'hidden' : ''
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [signInOpen])
+
+  useEffect(() => {
+    if (!signInOpen) {
+      return
+    }
+
+    const timeline = gsap.timeline({ defaults: { ease: 'power3.out' } })
+    timeline
+      .fromTo(
+        '.signin-page',
+        { opacity: 0 },
+        { opacity: 1, duration: 0.24 },
+      )
+      .fromTo(
+        '.signin-shell',
+        { opacity: 0, y: 28, scale: 0.97 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.48 },
+        '-=0.08',
+      )
+      .fromTo(
+        '.signin-bg',
+        { scale: 0.9, opacity: 0 },
+        { scale: 1, opacity: 1, duration: 0.7, stagger: 0.08 },
+        '-=0.35',
+      )
+      .from(
+        '.signin-anim',
+        { opacity: 0, y: 14, duration: 0.35, stagger: 0.06 },
+        '-=0.2',
+      )
+
+    const onEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSignInOpen(false)
+      }
+    }
+
+    document.addEventListener('keydown', onEsc)
+    return () => {
+      document.removeEventListener('keydown', onEsc)
+      timeline.kill()
+    }
+  }, [signInOpen])
 
   useLayoutEffect(() => {
     if (!pageRef.current) return
@@ -323,7 +379,7 @@ function App() {
       gsap.to('.marquee-track', { xPercent: -50, duration: 22, repeat: -1, ease: 'none' })
 
       /* Magnetic */
-      gsap.utils.toArray<HTMLElement>('.nav-primary-btn,.cta-ghost-btn,.cta-btn,.module-card').forEach((el) => {
+      gsap.utils.toArray<HTMLElement>('.nav-primary-btn,.nav-secondary-btn,.cta-ghost-btn,.cta-btn,.module-card,.signin-submit').forEach((el) => {
         const mX = gsap.quickTo(el, 'x', { duration: 0.34, ease: 'power3.out' }), mY = gsap.quickTo(el, 'y', { duration: 0.34, ease: 'power3.out' })
         const onM = (e: MouseEvent) => { const r = el.getBoundingClientRect(); mX((e.clientX - r.left - r.width / 2) * 0.1); mY((e.clientY - r.top - r.height / 2) * 0.12) }
         el.addEventListener('mousemove', onM); el.addEventListener('mouseleave', () => { mX(0); mY(0) })
@@ -402,7 +458,7 @@ function App() {
             <button type="button" onClick={() => jumpTo('#footer')}>Support</button>
           </div>
           <div className="nav-actions">
-            <button type="button" className="nav-secondary-btn">Sign In</button>
+            <button type="button" className="nav-secondary-btn" onClick={openSignIn}>Sign In</button>
             <button type="button" className="nav-primary-btn" onClick={addRipple}>Join Now</button>
           </div>
         </div>
@@ -494,6 +550,79 @@ function App() {
 
         <section className="cta reveal-section"><div className="content-wrap cta-inner reveal-item"><h2 className="cta-title motion-blur text-skew">READY FOR THE NEXT LEVEL?</h2><p className="motion-blur">Join the 50,000+ elite members already experiencing the kinetic evolution of entertainment.</p><div className="cta-actions"><button type="button" className="nav-primary-btn cta-btn" onClick={addRipple}>Join the Experience</button><button type="button" className="cta-ghost-btn">View Venues</button></div></div></section>
       </main>
+
+      {signInOpen && (
+        <div className="signin-page" role="dialog" aria-modal="true" aria-label="Sign in">
+          <div className="signin-bg signin-bg-a" aria-hidden="true" />
+          <div className="signin-bg signin-bg-b" aria-hidden="true" />
+
+          <section className="signin-shell">
+            <button
+              type="button"
+              className="signin-page-close signin-anim"
+              onClick={() => setSignInOpen(false)}
+              aria-label="Close sign in dialog"
+            >
+              BACK TO EXPERIENCE
+            </button>
+
+            <header className="signin-head signin-anim">
+              <h3>KINETIC</h3>
+              <p>HIGH PERFORMANCE ARENA ACCESS</p>
+            </header>
+
+            <section className="signin-panel">
+              <form className="signin-form" onSubmit={(event) => event.preventDefault()}>
+                <label className="signin-label signin-anim" htmlFor="signin-email">EMAIL ADDRESS</label>
+                <input className="signin-input signin-anim" id="signin-email" type="email" placeholder="architect@kinetic.com" />
+
+                <div className="signin-row signin-anim">
+                  <label className="signin-label" htmlFor="signin-password">PASSWORD</label>
+                  <button type="button" className="signin-link">FORGOT PASSWORD?</button>
+                </div>
+                <input className="signin-input signin-anim" id="signin-password" type="password" placeholder="••••••••" />
+
+                <button
+                  type="submit"
+                  className="signin-submit signin-anim"
+                  onClick={addRipple}
+                >
+                  SIGN IN
+                </button>
+
+                <div className="signin-divider signin-anim">
+                  <span>EXTERNAL AUTH</span>
+                </div>
+
+                <div className="signin-external signin-anim">
+                  <button type="button" className="signin-chip">GOOGLE</button>
+                  <button type="button" className="signin-chip">APPLE ID</button>
+                </div>
+
+                <p className="signin-footnote signin-anim">
+                  New to the arena? <button type="button" className="signin-link">Join Now</button>
+                </p>
+              </form>
+            </section>
+
+            <div className="signin-meta signin-anim">
+              <span>LAT: 34.0522 N</span>
+              <span>LON: 118.2437 W</span>
+              <span>STATUS: SYSTEM NOMINAL</span>
+            </div>
+          </section>
+
+          <footer className="signin-page-footer signin-anim">
+            <div>KINETIC</div>
+            <nav>
+              <a href="#">PRIVACY</a>
+              <a href="#">TERMS</a>
+              <a href="#">COORDINATES</a>
+              <a href="#">STATUS</a>
+            </nav>
+          </footer>
+        </div>
+      )}
 
       <footer className="footer" id="footer"><div className="content-wrap footer-inner"><div><h4>KINETIC ARCHITECT</h4><p>© 2026 KINETIC ARCHITECT. ALL RIGHTS RESERVED.</p></div><div className="footer-links"><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Coordinates</a><a href="#">Status</a></div><div className="footer-icons"><span>◂</span><span>◉</span></div></div></footer>
     </div>
