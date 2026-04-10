@@ -56,6 +56,12 @@ const MODULES = [
 const SCRAMBLE_CHARS = '!<>-_\\/[]{}—=+*^?#_ABCDEFGHIJ'
 
 function App() {
+  type SignInErrors = {
+    email?: string
+    password?: string
+    form?: string
+  }
+
   const pageRef = useRef<HTMLDivElement>(null)
   const progressRef = useRef<HTMLDivElement>(null)
   const lenisRef = useRef<Lenis | null>(null)
@@ -67,6 +73,12 @@ function App() {
   const spliceSeed = useRef<number>(String(splice).length % 11)
   const [preloaderDone, setPreloaderDone] = useState(false)
   const [signInOpen, setSignInOpen] = useState(false)
+  const [signInEmail, setSignInEmail] = useState('')
+  const [signInPassword, setSignInPassword] = useState('')
+  const [signInSubmitting, setSignInSubmitting] = useState(false)
+  const [signInSuccess, setSignInSuccess] = useState(false)
+  const [signInErrors, setSignInErrors] = useState<SignInErrors>({})
+  const [signInTouched, setSignInTouched] = useState({ email: false, password: false })
 
   const splitText = useCallback((sel: string) => {
     document.querySelectorAll<HTMLElement>(sel).forEach((el) => {
@@ -119,10 +131,105 @@ function App() {
     })
   }, [])
 
+  const validateEmail = useCallback((value: string) => {
+    if (!value.trim()) {
+      return 'Email is required'
+    }
+    if (!/^\S+@\S+\.\S+$/.test(value.trim())) {
+      return 'Enter a valid email address'
+    }
+    return undefined
+  }, [])
+
+  const validatePassword = useCallback((value: string) => {
+    if (!value.trim()) {
+      return 'Password is required'
+    }
+    if (value.length < 8) {
+      return 'Password must be at least 8 characters'
+    }
+    return undefined
+  }, [])
+
+  const validateSignIn = useCallback((email: string, password: string) => {
+    const errors: SignInErrors = {}
+    const emailError = validateEmail(email)
+    const passwordError = validatePassword(password)
+    if (emailError) {
+      errors.email = emailError
+    }
+    if (passwordError) {
+      errors.password = passwordError
+    }
+    return errors
+  }, [validateEmail, validatePassword])
+
   const openSignIn = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
     addRipple(e)
+    setSignInEmail('')
+    setSignInPassword('')
+    setSignInErrors({})
+    setSignInTouched({ email: false, password: false })
+    setSignInSuccess(false)
+    setSignInSubmitting(false)
     setSignInOpen(true)
   }, [addRipple])
+
+  const handleSignInSubmit = useCallback((event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (signInSubmitting) {
+      return
+    }
+
+    setSignInTouched({ email: true, password: true })
+    const errors = validateSignIn(signInEmail, signInPassword)
+    if (errors.email || errors.password) {
+      setSignInSuccess(false)
+      setSignInErrors(errors)
+      gsap.fromTo(
+        '.signin-panel',
+        { x: 0 },
+        {
+          keyframes: [
+            { x: -10, duration: 0.06 },
+            { x: 10, duration: 0.06 },
+            { x: -8, duration: 0.05 },
+            { x: 8, duration: 0.05 },
+            { x: 0, duration: 0.05 },
+          ],
+          ease: 'power1.out',
+        },
+      )
+      return
+    }
+
+    setSignInErrors({})
+    setSignInSubmitting(true)
+    setSignInSuccess(false)
+
+    gsap.to('.signin-submit', {
+      scale: 0.97,
+      yoyo: true,
+      repeat: 1,
+      duration: 0.12,
+      ease: 'power1.out',
+    })
+
+    window.setTimeout(() => {
+      setSignInSubmitting(false)
+      setSignInSuccess(true)
+      setSignInErrors({ form: 'Access granted. Welcome to Kinetic.' })
+      gsap.to('.signin-panel', {
+        boxShadow: '0 28px 100px rgba(0, 0, 0, 0.45), 0 0 120px rgba(151, 255, 183, 0.18)',
+        duration: 0.35,
+        ease: 'power2.out',
+      })
+
+      window.setTimeout(() => {
+        setSignInOpen(false)
+      }, 950)
+    }, 850)
+  }, [signInEmail, signInPassword, signInSubmitting, validateSignIn])
 
   useEffect(() => {
     document.body.style.overflow = signInOpen ? 'hidden' : ''
@@ -572,23 +679,78 @@ function App() {
             </header>
 
             <section className="signin-panel">
-              <form className="signin-form" onSubmit={(event) => event.preventDefault()}>
+              <form className="signin-form" onSubmit={handleSignInSubmit}>
                 <label className="signin-label signin-anim" htmlFor="signin-email">EMAIL ADDRESS</label>
-                <input className="signin-input signin-anim" id="signin-email" type="email" placeholder="architect@kinetic.com" />
+                <input
+                  className={`signin-input signin-anim${signInTouched.email && signInErrors.email ? ' signin-input-error' : ''}`}
+                  id="signin-email"
+                  type="email"
+                  placeholder="architect@kinetic.com"
+                  value={signInEmail}
+                  onChange={(event) => {
+                    setSignInEmail(event.target.value)
+                    if (signInTouched.email) {
+                      setSignInErrors((previous) => ({
+                        ...previous,
+                        email: validateEmail(event.target.value),
+                      }))
+                    }
+                  }}
+                  onBlur={() => {
+                    setSignInTouched((previous) => ({ ...previous, email: true }))
+                    setSignInErrors((previous) => ({
+                      ...previous,
+                      email: validateEmail(signInEmail),
+                    }))
+                  }}
+                />
+                {signInTouched.email && signInErrors.email && (
+                  <p className="signin-error signin-anim">{signInErrors.email}</p>
+                )}
 
                 <div className="signin-row signin-anim">
                   <label className="signin-label" htmlFor="signin-password">PASSWORD</label>
                   <button type="button" className="signin-link">FORGOT PASSWORD?</button>
                 </div>
-                <input className="signin-input signin-anim" id="signin-password" type="password" placeholder="••••••••" />
+                <input
+                  className={`signin-input signin-anim${signInTouched.password && signInErrors.password ? ' signin-input-error' : ''}`}
+                  id="signin-password"
+                  type="password"
+                  placeholder="••••••••"
+                  value={signInPassword}
+                  onChange={(event) => {
+                    setSignInPassword(event.target.value)
+                    if (signInTouched.password) {
+                      setSignInErrors((previous) => ({
+                        ...previous,
+                        password: validatePassword(event.target.value),
+                      }))
+                    }
+                  }}
+                  onBlur={() => {
+                    setSignInTouched((previous) => ({ ...previous, password: true }))
+                    setSignInErrors((previous) => ({
+                      ...previous,
+                      password: validatePassword(signInPassword),
+                    }))
+                  }}
+                />
+                {signInTouched.password && signInErrors.password && (
+                  <p className="signin-error signin-anim">{signInErrors.password}</p>
+                )}
 
                 <button
                   type="submit"
-                  className="signin-submit signin-anim"
+                  className={`signin-submit signin-anim${signInSubmitting ? ' is-loading' : ''}${signInSuccess ? ' is-success' : ''}`}
                   onClick={addRipple}
+                  disabled={signInSubmitting}
                 >
-                  SIGN IN
+                  {signInSubmitting ? 'SIGNING IN' : signInSuccess ? 'ACCESS GRANTED' : 'SIGN IN'}
                 </button>
+
+                {signInErrors.form && (
+                  <p className={`signin-status signin-anim${signInSuccess ? ' is-success' : ''}`}>{signInErrors.form}</p>
+                )}
 
                 <div className="signin-divider signin-anim">
                   <span>EXTERNAL AUTH</span>

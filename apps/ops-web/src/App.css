@@ -1580,6 +1580,19 @@
   box-shadow: 0 0 16px rgba(251, 131, 152, 0.16);
 }
 
+.signin-input-error {
+  border-color: rgba(255, 93, 132, 0.72);
+  box-shadow: 0 0 18px rgba(255, 93, 132, 0.2);
+}
+
+.signin-error {
+  margin: -3px 0 4px;
+  color: #ff9aac;
+  font-size: 0.56rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .signin-submit {
   margin-top: 10px;
   border: 0;
@@ -1594,6 +1607,56 @@
   background-size: 200% 200%;
   animation: gradient-shift 3s ease infinite;
   cursor: none;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.signin-submit:disabled {
+  opacity: 0.78;
+}
+
+.signin-submit.is-loading {
+  position: relative;
+  color: transparent;
+}
+
+.signin-submit.is-loading::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 15px;
+  height: 15px;
+  margin-top: -8px;
+  margin-left: -8px;
+  border-radius: 50%;
+  border: 2px solid rgba(64, 0, 19, 0.25);
+  border-top-color: rgba(64, 0, 19, 0.9);
+  animation: signin-spin 0.7s linear infinite;
+}
+
+.signin-submit.is-success {
+  color: #102b1a;
+  background: linear-gradient(135deg, #b8ffd5 0%, #83efb4 100%);
+  box-shadow: 0 0 22px rgba(143, 255, 185, 0.38);
+}
+
+@keyframes signin-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.signin-status {
+  margin: 4px 0 0;
+  color: var(--accent-light);
+  font-size: 0.58rem;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.signin-status.is-success {
+  color: #9afec5;
 }
 
 .signin-divider {
